@@ -36,6 +36,7 @@ class Config:
     chromedriver_path: Optional[str]
     log_dir: str
     screenshot_dir: str
+    report_dir: str
     log_level: str
     state_file: str
     resume: bool
@@ -57,6 +58,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--chromedriver-path", dest="chromedriver_path", default=None, help="Ruta local a chromedriver.exe (solo si no hay internet para el Selenium Manager)")
     parser.add_argument("--log-dir", dest="log_dir", default=None, help="Carpeta para archivos de log")
     parser.add_argument("--screenshot-dir", dest="screenshot_dir", default=None, help="Carpeta para capturas de error")
+    parser.add_argument("--report-dir", dest="report_dir", default=None, help="Carpeta para el reporte .xlsx de resultados")
     parser.add_argument("--log-level", dest="log_level", default=None, help="Nivel de logging (DEBUG, INFO, WARNING, ERROR)")
     parser.add_argument("--state-file", dest="state_file", default=None, help="Ruta al archivo de estado usado por --resume")
     parser.add_argument("--resume", dest="resume", action="store_true", default=None, help="Omitir DNIs ya registrados en corridas previas")
@@ -98,6 +100,7 @@ def load_config(argv: Optional[list[str]] = None) -> Config:
     chromedriver_path = args.chromedriver_path or (env("CHROMEDRIVER_PATH") or None)
     log_dir = args.log_dir or env("LOG_DIR", "./logs")
     screenshot_dir = args.screenshot_dir or env("SCREENSHOT_DIR", "./screenshots")
+    report_dir = args.report_dir or env("REPORT_DIR", "./reports")
     log_level = (args.log_level or env("LOG_LEVEL", "INFO")).upper()
     state_file = args.state_file or env("STATE_FILE", "./state/registrados.json")
     resume = args.resume if args.resume is not None else _str_to_bool(env("RESUME", "false"))
@@ -120,6 +123,7 @@ def load_config(argv: Optional[list[str]] = None) -> Config:
         chromedriver_path=chromedriver_path,
         log_dir=log_dir,
         screenshot_dir=screenshot_dir,
+        report_dir=report_dir,
         log_level=log_level,
         state_file=state_file,
         resume=resume,

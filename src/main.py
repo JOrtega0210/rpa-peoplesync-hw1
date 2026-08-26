@@ -28,6 +28,7 @@ from .data_loader import load_employees
 from .driver_factory import build_chrome_driver
 from .form_page import FormPage, ValidationFailedError
 from .logger_setup import setup_logger
+from .report_writer import write_report
 from .state_store import StateStore
 
 
@@ -70,6 +71,7 @@ def run(argv: list[str] | None = None) -> int:
     omitidos_genero: list[tuple[str, str]] = []
     omitidos_resume: list[str] = []
     fallidos: list[tuple[str, str]] = []
+    resultados: list[dict] = []
 
     driver = build_chrome_driver(
         headless=config.headless,
@@ -89,11 +91,22 @@ def run(argv: list[str] | None = None) -> int:
                 reason = "; ".join(record.warnings) or "Género no soportado por el formulario"
                 logger.warning("%s -> OMITIDO (género no soportado): %s", prefix, reason)
                 omitidos_genero.append((record.dni, reason))
+                resultados.append(
+                    {"dni": record.dni, "nombres": record.nombres, "estado": "No cargado", "motivo": reason}
+                )
                 continue
 
             if config.resume and state_store.is_registered(record.dni):
                 logger.info("%s -> OMITIDO (ya registrado en una corrida previa, modo resume)", prefix)
                 omitidos_resume.append(record.dni)
+                resultados.append(
+                    {
+                        "dni": record.dni,
+                        "nombres": record.nombres,
+                        "estado": "Omitido (resume)",
+                        "motivo": "Ya registrado en una corrida previa",
+                    }
+                )
                 continue
 
             for warning in record.warnings:
@@ -112,11 +125,18 @@ def run(argv: list[str] | None = None) -> int:
                 )
                 exitosos.append(record.dni)
                 state_store.mark_registered(record.dni)
+                resultados.append(
+                    {"dni": record.dni, "nombres": record.nombres, "estado": "Cargado", "motivo": ""}
+                )
 
             except ValidationFailedError as exc:
+                reason = f"Validación: {'; '.join(exc.messages)}"
                 logger.error("%s -> FALLÓ validación del formulario: %s", prefix, exc.messages)
                 _take_screenshot(driver, config.screenshot_dir, record.dni, logger)
-                fallidos.append((record.dni, f"Validación: {'; '.join(exc.messages)}"))
+                fallidos.append((record.dni, reason))
+                resultados.append(
+                    {"dni": record.dni, "nombres": record.nombres, "estado": "No cargado", "motivo": reason}
+                )
                 form.reset_form()
 
             except Exception as exc:  # noqa: BLE001 - un fallo no debe detener el lote
@@ -124,6 +144,9 @@ def run(argv: list[str] | None = None) -> int:
                 logger.debug(traceback.format_exc())
                 _take_screenshot(driver, config.screenshot_dir, record.dni, logger)
                 fallidos.append((record.dni, str(exc)))
+                resultados.append(
+                    {"dni": record.dni, "nombres": record.nombres, "estado": "No cargado", "motivo": str(exc)}
+                )
                 try:
                     form.reset_form()
                 except Exception:  # noqa: BLE001 - último recurso, no debe romper el loop
@@ -151,6 +174,16 @@ def run(argv: list[str] | None = None) -> int:
             len(omitidos_resume),
         )
     logger.info("=" * 60)
+
+    write_report(
+        resultados=resultados,
+        total=total,
+        exitosos=len(exitosos),
+        no_cargados=len(no_cargados),
+        omitidos_resume=len(omitidos_resume),
+        report_dir=config.report_dir,
+        logger=logger,
+    )
 
     return 0 if not fallidos else 1
 

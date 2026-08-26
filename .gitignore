@@ -27,6 +27,10 @@ screenshots/*.png
 state/*.json
 !state/.gitkeep
 
+# Reportes de resultados por corrida (se regeneran en cada ejecución)
+reports/*.xlsx
+!reports/.gitkeep
+
 # Drivers descargados manualmente (webdriver-manager los cachea fuera del repo,
 # pero por si se coloca uno local)
 drivers/

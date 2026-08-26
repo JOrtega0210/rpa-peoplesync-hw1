@@ -25,6 +25,8 @@ sesión de navegador y sin recargar la página.
    registros procesados, cuántos se cargaron exitosamente, cuántos no se
    pudieron cargar, y el detalle (DNI + motivo) de cada uno de estos
    últimos.
+6. Además exporta un reporte `.xlsx` por corrida (ver
+   [Innovación](#innovación-reporte-exportado-a-excel)).
 
 **Dato del dataset no compatible con el formulario:** el `<select
 id="genero">` del formulario solo ofrece **"Masculino"** y **"Femenino"**,
@@ -80,7 +82,7 @@ headless, carpetas de salida, etc. se leen de config.
 | `EXPLICIT_WAIT_SECONDS` | Timeout de `WebDriverWait` | `15` |
 | `IMPLICIT_WAIT_SECONDS` | Espera implícita del driver | `2` |
 | `CHROMEDRIVER_PATH` | Ruta manual a chromedriver (solo sin internet) | vacío (auto) |
-| `LOG_DIR` / `SCREENSHOT_DIR` | Carpetas de salida | `./logs`, `./screenshots` |
+| `LOG_DIR` / `SCREENSHOT_DIR` / `REPORT_DIR` | Carpetas de salida | `./logs`, `./screenshots`, `./reports` |
 | `LOG_LEVEL` | Nivel de logging | `INFO` |
 | `STATE_FILE` | Archivo JSON para el modo resume | `./state/registrados.json` |
 | `RESUME` | Saltar DNIs ya registrados en una corrida previa | `false` |
@@ -132,6 +134,24 @@ Cada registro fallido/omitido queda además con su propia línea en el log
 durante la corrida, y ante cualquier excepción se guarda una captura en
 `screenshots/error_<DNI>_<timestamp>.png`.
 
+## Innovación: reporte exportado a Excel
+
+Además del log de texto (que pide el enunciado), cada corrida genera
+automáticamente un archivo `reports/reporte_<timestamp>.xlsx` con dos
+hojas:
+
+- **Resumen**: las mismas 4 métricas del log (total procesado, cargados,
+  no cargados, omitidos por resume) en formato tabla.
+- **Detalle**: una fila por cada empleado procesado, con `dni`, `nombres`,
+  `estado` (`Cargado` / `No cargado` / `Omitido (resume)`) y `motivo`.
+
+Esto da una evidencia estructurada y fácil de revisar/filtrar en Excel
+(en vez de tener que leer el `.log` línea por línea), útil tanto para la
+sustentación como para adjuntarla como evidencia en el repositorio. Se
+implementa en [`src/report_writer.py`](src/report_writer.py) usando
+`pandas`/`openpyxl` (dependencias ya usadas para leer el dataset de
+entrada).
+
 ## Programar en Windows Task Scheduler
 
 1. Abre **Programador de tareas** (`taskschd.msc`).
@@ -174,10 +194,12 @@ tras cada corrida, ya que esto es parte de lo evaluado.
 │   ├── driver_factory.py  # Construcción del WebDriver (Selenium Manager)
 │   ├── form_page.py       # Page Object del formulario PeopleSync
 │   ├── state_store.py     # Persistencia del modo resume (opcional)
+│   ├── report_writer.py   # Innovación: exporta reporte .xlsx por corrida
 │   └── main.py            # Orquestador del flujo completo
 ├── logs/                  # Logs de ejecución (ignorado por git)
 ├── screenshots/           # Capturas de error (ignorado por git)
 ├── state/                 # Estado de resume (ignorado por git)
+├── reports/               # Reportes .xlsx por corrida (ignorado por git)
 ├── run_bot.py             # Punto de entrada: python run_bot.py [opciones]
 ├── run.bat                # Wrapper para ejecución manual / Task Scheduler
 ├── requirements.txt
