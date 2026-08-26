@@ -3,17 +3,13 @@
 Orden de resolución del driver (para poder correr fuera del entorno de
 desarrollo sin depender de una versión de chromedriver fijada a mano):
     1. Si se configura CHROMEDRIVER_PATH -> se usa esa ruta directamente.
-    2. Si no, se intenta webdriver-manager (descarga/cachea automáticamente
-       el chromedriver correspondiente a la versión de Chrome instalada).
-    3. Si webdriver-manager falla (sin internet, API no disponible, etc.),
-       se cae al Selenium Manager incorporado en Selenium >= 4.6 (no requiere
-       configuración adicional, Selenium resuelve el driver por su cuenta).
+    2. Si no, se usa el Selenium Manager incorporado en Selenium >= 4.6,
+       que descarga y resuelve automáticamente la versión de chromedriver
+       compatible con el Chrome instalado en la máquina.
 
-Nota sobre versión de Chrome: este bot fue probado contra Google Chrome
-151.x. webdriver-manager y el Selenium Manager resuelven automáticamente
-la versión de chromedriver compatible con el Chrome instalado en la
-máquina, por lo que no debería requerirse ajuste manual salvo entornos
-sin acceso a internet (en cuyo caso usar CHROMEDRIVER_PATH).
+No se usa el paquete `webdriver-manager`: quedó desactualizado frente a
+versiones recientes de Chrome (151+) y puede devolver silenciosamente un
+chromedriver incompatible sin lanzar ninguna excepción.
 """
 
 from __future__ import annotations
@@ -46,19 +42,13 @@ def build_chrome_driver(
         logger.info("Usando chromedriver configurado manualmente: %s", chromedriver_path)
         service = Service(executable_path=chromedriver_path)
     else:
-        try:
-            from webdriver_manager.chrome import ChromeDriverManager
-
-            driver_path = ChromeDriverManager().install()
-            logger.info("chromedriver gestionado por webdriver-manager: %s", driver_path)
-            service = Service(executable_path=driver_path)
-        except Exception as exc:  # noqa: BLE001 - fallback intencional
-            logger.warning(
-                "webdriver-manager falló (%s). Se usará el Selenium Manager "
-                "incorporado como último recurso.",
-                exc,
-            )
-            service = None
+        # webdriver-manager (4.0.2) no reconoce versiones de Chrome recientes
+        # (151+) y puede devolver silenciosamente un chromedriver desactualizado
+        # sin lanzar excepción. El Selenium Manager incorporado en Selenium >= 4.6
+        # resuelve la versión correcta de forma confiable, así que se usa
+        # directamente en lugar de webdriver-manager.
+        logger.info("Usando el Selenium Manager incorporado para resolver chromedriver.")
+        service = None
 
     driver = webdriver.Chrome(service=service, options=options) if service else webdriver.Chrome(options=options)
     driver.implicitly_wait(implicit_wait_seconds)

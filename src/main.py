@@ -130,20 +130,26 @@ def run(argv: list[str] | None = None) -> int:
                     logger.error("No se pudo limpiar el formulario tras el error; se intentará continuar.")
 
     finally:
-        driver.quit()
+        if config.headless:
+            driver.quit()
+        else:
+            logger.info("Navegador dejado abierto (modo no headless). Ciérralo manualmente cuando termines.")
 
     total = len(records)
+    no_cargados = omitidos_genero + fallidos  # datos inválidos/no soportados + errores técnicos
+
     logger.info("=" * 60)
     logger.info("RESUMEN FINAL")
-    logger.info("Total procesados del Excel (con límite aplicado): %d", total)
-    logger.info("Exitosos: %d/%d", len(exitosos), total)
-    logger.info("Omitidos por género no soportado: %d", len(omitidos_genero))
-    for dni, reason in omitidos_genero:
+    logger.info("Total de registros procesados: %d", total)
+    logger.info("Registros cargados exitosamente: %d", len(exitosos))
+    logger.info("Registros que NO se pudieron cargar: %d", len(no_cargados))
+    for dni, reason in no_cargados:
         logger.info("  - DNI %s: %s", dni, reason)
-    logger.info("Omitidos por resume (ya registrados antes): %d", len(omitidos_resume))
-    logger.info("Fallidos: %d", len(fallidos))
-    for dni, reason in fallidos:
-        logger.info("  - DNI %s: %s", dni, reason)
+    if omitidos_resume:
+        logger.info(
+            "Omitidos por modo resume (ya registrados en una corrida previa, no reintentados): %d",
+            len(omitidos_resume),
+        )
     logger.info("=" * 60)
 
     return 0 if not fallidos else 1
